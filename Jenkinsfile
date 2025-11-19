@@ -4,6 +4,14 @@ pipeline{
         jdk 'JDK-17.0.5.8'
         maven 'Maven-3.9.11'
     }
+    environment{
+        APP_NAME = "registration-application-pipeline"
+        RELEASE = "1.0.0"
+        DOCKER_USER = "nomanakram29"
+        DOCKER_PASS = "DockerCreds"
+        IMAGE_NAME = "${DOCKER_USER}" + "/" + "${APP_NAME}"
+        IMAGE_TAG = "${RELEASE}-${BUILD_NUMBER}"
+    }
     stages{
         stage('CleanUp Workspace'){
             steps{
@@ -22,6 +30,21 @@ pipeline{
         }
         stage('Test Application'){
             steps{
+                sh "mvn test"
+            }
+        }
+        stage('Build & Push Docker Image'){
+            steps{
+                script{
+                    docker.withRegistry('',DOCKER_PASS) {
+                        docker_image = docker.build "${IMAGE_NAME}"
+                    }
+                    docker.withRegistry('',DOCKER_PASS) {
+                        docker_image.push("${IMAGE_NAME}")
+                        docker_image.push('latest')
+                    }
+                    
+                }
                 sh "mvn test"
             }
         }
